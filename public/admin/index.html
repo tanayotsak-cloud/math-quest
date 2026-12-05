@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin · ติดตามนักเรียน</title>
-<link rel="stylesheet" href="/css/style.css">
+<meta name="robots" content="noindex"><title>Admin · ติดตามนักเรียน</title>
+<link rel="stylesheet" href="../css/style.css">
 <style>
   .st{display:inline-block;width:22px;height:22px;border-radius:6px;margin:1px}
   .st.none{background:#26334d}.st.doing{background:#ffd23f}.st.done{background:#39ff88}
@@ -18,9 +18,10 @@
 </head>
 <body>
 <div class="top"><div class="in"><div class="logo">MATH <b>QUEST</b> · <span style="color:var(--hot)">ADMIN</span></div>
-<div class="xpmini"><input class="inp" id="q" placeholder="ค้นหาชื่อนักเรียน" style="padding:6px 10px;width:200px"><button class="btn sec sm" id="rf">↻ รีเฟรช</button></div></div></div>
+<div class="xpmini"><input class="inp" id="q" placeholder="ค้นหาชื่อนักเรียน" style="padding:6px 10px;width:200px"><button class="btn sec sm" id="rf">↻ รีเฟรช</button><button class="btn sec sm" id="lo">ออกจากระบบ</button></div></div></div>
 <main class="wrap" id="view">กำลังโหลด...</main>
-<script src="/js/content.js"></script>
-<script src="/admin/admin.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/content.js"></script>
+<script src="admin.js"></script>
 </body>
 </html>

@@ -15,14 +15,32 @@ let guard = null;         // ป้องกันออกจากหน้า
 let timers = [];
 
 /* ---------- API ---------- */
-async function api(path, body) {
-  const opt = { headers: { 'Content-Type': 'application/json', 'X-Token': token } };
-  if (body !== undefined) { opt.method = 'POST'; opt.body = JSON.stringify(body); }
-  const r = await fetch(path, opt);
+/* เรียกฟังก์ชันใน Supabase (RPC) */
+async function rpc(fn, args) {
+  let r;
+  try {
+    r = await fetch(`${MQ.url}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: MQ.key, Authorization: `Bearer ${MQ.key}` },
+      body: JSON.stringify(args)
+    });
+  } catch (e) { throw new Error('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && path !== '/api/login') { logout(true); throw new Error('login'); }
-  if (!r.ok) throw new Error(j.error || 'error');
+  if (!r.ok) {
+    if (j.message === 'login' && fn !== 'student_login') { logout(true); throw new Error('login'); }
+    throw new Error(j.message || 'เกิดข้อผิดพลาด');
+  }
   return j;
+}
+async function api(path, body) {
+  switch (path) {
+    case '/api/login': return rpc('student_login', { p_name: body.name, p_pin: body.pin, p_mode: body.mode });
+    case '/api/me': return rpc('student_me', { p_token: token });
+    case '/api/logout': return rpc('student_logout', { p_token: token });
+    case '/api/leaderboard': return rpc('leaderboard', { p_token: token });
+    case '/api/event': return rpc('student_event', { p_token: token, p_events: body.events || [body] });
+  }
+  throw new Error('unknown ' + path);
 }
 async function send(ev) {
   try {
@@ -307,9 +325,6 @@ function examHub(a) {
     <div class="card" style="border-color:#ff6b2c88"><div style="font-size:2.4rem">🏟️</div><h2>ข้อสอบเสมือนจริง A-Level</h2>
       <p class="mut small">รูปแบบเดียวกับสนามจริง: ปรนัย 5 ตัวเลือก 25 ข้อ (ข้อละ 3) + เติมคำตอบ 5 ข้อ (ข้อละ 5) = 100 คะแนน · 90 นาที</p><a class="btn hot" href="#/exam/real">ลงสนาม</a></div>
   </div>
-  <h2 style="margin-top:22px">📄 ข้อสอบจริงปีที่ผ่านมา (PDF)</h2>
-  <p class="mut small">เปิดดูข้อสอบจริงเพื่อดูหน้าตาโจทย์ แนะนำให้ทำหลังผ่านบทเรียนครบแล้ว</p>
-  <div class="row">${['2566','2567','2568','2569'].map(y => `<a class="btn sec" target="_blank" href="/papers/${y}.pdf">ชุดที่ ${y}</a>`).join('')}</div>
   <h2 style="margin-top:22px">ประวัติการสอบ</h2>
   ${hist.length ? `<div class="card"><table class="lb">${hist.map(e => `<tr><td>${e.kind === 'real' ? '🏟️ เสมือนจริง' : '⏱️ Mock'}</td><td>${new Date(e.at * 1000).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}</td><td class="kan">${+e.score.toFixed(1)}/${e.total}</td></tr>`).join('')}</table></div>` : '<p class="mut">ยังไม่เคยสอบ</p>'}`;
 }

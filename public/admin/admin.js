@@ -1,4 +1,5 @@
-/* ===== Admin dashboard (เข้าได้เฉพาะผู้ที่มีรหัสแอดมิน — server ตรวจทุก request) ===== */
+/* ===== Admin dashboard =====
+   ล็อกอินด้วยบัญชี Supabase Auth; ฐานข้อมูลตรวจทุกคำขอว่าอีเมลอยู่ในตาราง admins */
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const TOPIC = Object.fromEntries(TOPICS.map(t => [t.id, t]));
@@ -8,17 +9,67 @@ const dt = (t) => t ? new Date(t * 1000).toLocaleString('th-TH', { dateStyle: 's
 const mins = (s) => Math.round((s || 0) / 60);
 let rows = [];
 
-async function get(p) { const r = await fetch(location.origin + p, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); }
-async function post(p, b) { const r = await fetch(location.origin + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return r.json(); }
+/* ---------- auth (Supabase) ---------- */
+let sess = JSON.parse(sessionStorage.getItem('mq_admin') || 'null');
+async function authReq(grant, body) {
+  const r = await fetch(`${MQ.url}/auth/v1/token?grant_type=${grant}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', apikey: MQ.key }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.msg || 'ล็อกอินไม่สำเร็จ');
+  sess = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in - 60) * 1000 };
+  sessionStorage.setItem('mq_admin', JSON.stringify(sess));
+}
+async function rpc(fn, args = {}) {
+  if (!sess) throw new Error('auth');
+  if (Date.now() > sess.exp) { try { await authReq('refresh_token', { refresh_token: sess.rt }); } catch (e) { signOut(); throw e; } }
+  const r = await fetch(`${MQ.url}/rest/v1/rpc/${fn}`, { method: 'POST', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', apikey: MQ.key, Authorization: `Bearer ${sess.at}` }, body: JSON.stringify(args) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401 || j.message === 'admin only') { signOut(j.message === 'admin only' ? 'บัญชีนี้ไม่มีสิทธิ์แอดมิน' : ''); throw new Error('auth'); }
+    throw new Error(j.message || r.status);
+  }
+  return j;
+}
+function signOut(msg = '') { sess = null; sessionStorage.removeItem('mq_admin'); loginView(msg); }
+function loginView(msg = '') {
+  $('#view').innerHTML = `<div class="auth"><div class="card"><h2>🔐 เข้าสู่ระบบแอดมิน</h2>
+    <label class="small mut">อีเมล</label><input class="inp" id="em" type="email" autocomplete="username">
+    <div style="height:10px"></div><label class="small mut">รหัสผ่าน</label><input class="inp" id="pw" type="password" autocomplete="current-password">
+    <div class="err" id="er">${esc(msg)}</div><button class="btn" id="go" style="width:100%;justify-content:center">เข้าสู่ระบบ</button></div></div>`;
+  const go = async () => { $('#er').textContent = ''; try { await authReq('password', { email: $('#em').value.trim(), password: $('#pw').value }); load(); } catch (e) { $('#er').textContent = e.message; } };
+  $('#go').onclick = go; $('#pw').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+
+/* ---------- สรุปผลรายคน (ตรรกะเดียวกับหน้านักเรียน) ---------- */
+const isDone = (r) => !!(r && r.read && r.bestTotal && r.best / r.bestTotal >= 0.6);
+const statusOf = (r) => !r || !r.visits ? 'none' : isDone(r) ? 'done' : 'doing';
+function summarize(s) {
+  const reals = (s.exams || []).filter(e => e.kind === 'real').map(e => e.score / e.total * 100);
+  const status = Object.fromEntries(TOPICS.map(t => [t.id, statusOf(s.topics[t.id])]));
+  return { ...s, status, done: Object.values(status).filter(x => x === 'done').length, total: TOPICS.length,
+           bestReal: reals.length ? Math.max(...reals) : null };
+}
+async function get(p) {
+  if (p === '/api/admin/students') return (await rpc('admin_students')).map(summarize);
+  const s = await rpc('admin_student', { p_id: p.split('/').pop() });
+  s.summary = summarize(s); return s;
+}
+async function post(p, b) {
+  if (p === '/api/admin/resetpin') return rpc('admin_reset_pin', { p_id: b.id, p_pin: b.pin });
+  if (p === '/api/admin/delete') return rpc('admin_delete', { p_id: b.id });
+}
 
 async function load() {
-  rows = await get('/api/admin/students');
+  if (!sess) return loginView();
+  try { rows = await get('/api/admin/students'); } catch (e) { if (e.message !== 'auth') $('#view').textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + e.message; return; }
   rows.sort((a, b) => b.lastSeen - a.lastSeen);
   location.hash.startsWith('#s/') ? detail(location.hash.slice(3)) : overview();
 }
-window.onhashchange = () => location.hash.startsWith('#s/') ? detail(location.hash.slice(3)) : overview();
+window.onhashchange = () => { if (!sess) return; location.hash.startsWith('#s/') ? detail(location.hash.slice(3)) : overview(); };
 $('#rf').onclick = load;
-$('#q').oninput = () => { if (location.hash.startsWith('#s/')) location.hash = ''; else overview(); };
+$('#lo').onclick = () => signOut();
+$('#q').oninput = () => { if (!sess) return; if (location.hash.startsWith('#s/')) location.hash = ''; else overview(); };
 
 function overview() {
   const q = $('#q').value.trim().toLowerCase();
@@ -92,4 +143,4 @@ async function detail(id) {
 }
 
 load();
-setInterval(() => { if (!location.hash.startsWith('#s/')) load(); }, 60000);
+setInterval(() => { if (sess && !location.hash.startsWith('#s/')) load(); }, 60000);
