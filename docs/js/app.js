@@ -21,7 +21,7 @@ async function rpc(fn, args) {
   try {
     r = await fetch(`${MQ.url}/rest/v1/rpc/${fn}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: MQ.key, Authorization: `Bearer ${MQ.key}` },
+      headers: { 'Content-Type': 'application/json', apikey: MQ.key },
       body: JSON.stringify(args)
     });
   } catch (e) { throw new Error('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
