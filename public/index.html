@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MATH QUEST · ติวคณิต A-Level ฉบับเร่งด่วน</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>∑</text></svg>">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="auth" class="auth hide">
+  <div class="card">
+    <div class="logo" style="font-size:1.8rem;text-align:center">MATH <b>QUEST</b></div>
+    <p class="mut" style="text-align:center;margin-top:0">ติวคณิต A-Level ฉบับเร่งด่วน · เก็บเลเวล ปลดล็อกแรงค์</p>
+    <div class="tabs"><button id="tLogin" class="on">เข้าสู่ระบบ</button><button id="tReg">สมัครใหม่</button></div>
+    <label class="small mut">ชื่อเล่น / ชื่อผู้เล่น</label>
+    <input id="aName" class="inp" maxlength="30" autocomplete="username" placeholder="เช่น บอส ม.6/2">
+    <div style="height:10px"></div>
+    <label class="small mut">PIN 4 หลัก (จำไว้ใช้เข้าครั้งต่อไป)</label>
+    <input id="aPin" class="inp" inputmode="numeric" maxlength="4" type="password" autocomplete="current-password" placeholder="••••">
+    <div class="err" id="aErr"></div>
+    <button class="btn" id="aGo" style="width:100%;justify-content:center">เริ่มเลย 🚀</button>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <div class="top"><div class="in">
+    <div class="logo">MATH <b>QUEST</b></div>
+    <nav class="dnav" id="dnav"></nav>
+    <div class="xpmini"><span class="lv" id="lvMini">Lv1</span><div class="xpbar"><i id="xpMini"></i></div></div>
+  </div></div>
+  <main class="wrap" id="view"></main>
+  <nav class="bnav" id="bnav"></nav>
+</div>
+<div id="toast"></div>
+
+<script src="/js/content.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
